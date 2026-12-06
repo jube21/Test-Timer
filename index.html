@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam &amp; Test Countdown Timer</title>
+    <style>
+        /* ==========================================================================
+           1. THEME VARIABLES (Classroom Dark Slate Default & Daylight High-Contrast)
+           ========================================================================== */
+        :root {
+            --bg-primary: #0f172a;
+            --bg-surface: #1e293b;
+            --bg-surface-alt: #0f172a;
+            --border-color: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --ring-track: #1e293b;
+
+            --status-calm: #0d9488;
+            --status-calm-bg: rgba(13, 148, 136, 0.18);
+            --status-warning: #d97706;
+            --status-warning-bg: rgba(217, 119, 6, 0.18);
+            --status-urgent: #e11d48;
+            --status-urgent-bg: rgba(225, 29, 72, 0.18);
+            --status-scheduled: #3b82f6;
+            --status-scheduled-bg: rgba(59, 130, 246, 0.18);
+
+            --active-accent: var(--status-calm);
+            --active-accent-bg: var(--status-calm-bg);
+            --shadow-md: 0 8px 28px -4px rgba(0, 0, 0, 0.45);
+            --shadow-lg: 0 18px 42px -6px rgba(0, 0, 0, 0.65);
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #ffffff;
+            --bg-surface: #f1f5f9;
+            --bg-surface-alt: #e2e8f0;
+            --border-color: #94a3b8;
+            --text-primary: #020617;
+            --text-secondary: #1e293b;
+            --text-muted: #475569;
+            --ring-track: #cbd5e1;
+
+            --status-calm: #0f766e;
+            --status-calm-bg: rgba(15, 118, 110, 0.14);
+            --status-warning: #b45309;
+            --status-warning-bg: rgba(180, 83, 9, 0.15);
+            --status-urgent: #be123c;
+            --status-urgent-bg: rgba(190, 18, 60, 0.15);
+            --status-scheduled: #1d4ed8;
+            --status-scheduled-bg: rgba(29, 78, 216, 0.14);
+
+            --shadow-md: 0 6px 24px -4px rgba(15, 23, 42, 0.12);
+            --shadow-lg: 0 14px 36px -6px rgba(15, 23, 42, 0.2);
+        }
+
+        /* ==========================================================================
+           2. BASE & RESET
+           ========================================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            width: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.25s ease, color 0.25s ease;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum";
+        }
+
+        /* ==========================================================================
+           3. BUTTONS & INPUTS
+           ========================================================================== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.48rem 0.85rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.875rem;
+            font-weight: 600;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.16s ease;
+            min-height: 38px;
+            user-select: none;
+        }
+
+        .btn:hover {
+            filter: brightness(1.08);
+            border-color: var(--text-muted);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background-color: var(--active-accent);
+            border-color: var(--active-accent);
+            color: #ffffff;
+            padding: 0.55rem 1.25rem;
+            font-size: 0.95rem;
+            font-weight: 700;
+            min-height: 40px;
+        }
+
+        .btn-icon {
+            padding: 0.45rem 0.65rem;
+            min-width: 38px;
+        }
+
+        .btn-chip {
+            padding: 0.35rem 0.72rem;
+            font-size: 0.83rem;
+            min-height: 35px;
+            background-color: var(--bg-surface-alt);
+        }
+
+        .btn-chip:hover,
+        .btn-chip.active {
+            background-color: var(--active-accent-bg);
+            border-color: var(--active-accent);
+            color: var(--active-accent);
+        }
+
+        .btn-chip.active {
+            font-weight: 700;
+            box-shadow: 0 0 0 1px var(--active-accent);
+        }
+
+        .btn-confirm {
+            background-color: var(--status-warning-bg);
+            border-color: var(--status-warning);
+            color: var(--status-warning);
+            font-weight: 700;
+        }
+
+        .adjust-group {
+            display: none;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0 0.3rem;
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+        }
+
+        .adjust-group.visible {
+            display: inline-flex;
+        }
+
+        .btn-adjust {
+            padding: 0.32rem 0.52rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            min-height: 34px;
+            background-color: var(--bg-surface-alt);
+        }
+
+        .btn svg {
+            width: 17px;
+            height: 17px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            flex-shrink: 0;
+        }
+
+        /* ==========================================================================
+           4. FLOATING BOTTOM CONTROL BAR & FULLSCREEN 1-MIN AUTO-HIDE
+           ========================================================================== */
+        .app-shell.is-fullscreen {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            background-color: var(--bg-primary);
+            z-index: 20;
+        }
+
+        .control-strip {
+            position: fixed;
+            bottom: 1rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.4rem 0.55rem;
+            border-radius: var(--radius-md);
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            max-width: calc(100vw - 1.5rem);
+            transition: opacity 0.4s ease, transform 0.4s ease, visibility 0.4s ease;
+        }
+
+        .app-shell.running .control-strip:not(:hover):not(:focus-within) {
+            opacity: 0.55;
+        }
+
+        .app-shell.controls-hidden .control-strip,
+        .app-shell.running.controls-hidden .control-strip:not(:hover):not(:focus-within) {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translate(-50%, 14px);
+        }
+
+        .app-shell.controls-hidden {
+            cursor: none;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.32rem 0.72rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            background-color: var(--active-accent-bg);
+            color: var(--active-accent);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--active-accent);
+        }
+
+        .status-dot.pulsing {
+            animation: pulseDot 1.8s infinite ease-in-out;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.35); opacity: 0.45; }
+        }
+
+        /* Unified Setup Overlay / Modal */
+        .setup-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background-color: rgba(2, 6, 23, 0.55);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem 1rem 5rem;
+        }
+
+        .setup-backdrop.hidden {
+            display: none;
+        }
+
+        .setup-sheet {
+            width: 100%;
+            max-width: 780px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.35rem 1.5rem;
+            box-shadow: var(--shadow-lg);
+            max-height: calc(100dvh - 6rem);
+            overflow-y: auto;
+        }
+
+        .setup-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .setup-header h2 {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+        }
+
+        .setup-row {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 1rem;
+            align-items: end;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .field label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+        }
+
+        .input {
+            width: 100%;
+            padding: 0.55rem 0.75rem;
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            background-color: var(--bg-surface-alt);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            outline: none;
+            min-height: 42px;
+            font-family: inherit;
+        }
+
+        .input:focus {
+            border-color: var(--active-accent);
+        }
+
+        textarea.input {
+            min-height: 68px;
+            resize: vertical;
+            line-height: 1.4;
+        }
+
+        .duration-box {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .duration-unit {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            flex: 1;
+        }
+
+        .duration-unit span {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.38rem;
+            margin-top: 0.8rem;
+        }
+
+        .schedule-row {
+            margin-top: 0.85rem;
+            padding-top: 0.85rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .schedule-time-wrap {
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .schedule-time-wrap.visible {
+            display: inline-flex;
+        }
+
+        .schedule-time-wrap .input {
+            width: auto;
+            min-height: 36px;
+            padding: 0.35rem 0.6rem;
+            font-size: 0.9rem;
+        }
+
+        .instructions-box-wrap {
+            display: none;
+            margin-top: 0.75rem;
+        }
+
+        .instructions-box-wrap.visible {
+            display: block;
+        }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            accent-color: var(--active-accent);
+            cursor: pointer;
+        }
+
+        .setup-footer {
+            margin-top: 1rem;
+            padding-top: 0.9rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.85rem;
+        }
+
+        .launch-group {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .end-preview {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+
+        .notice-pill {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--status-warning);
+            display: none;
+        }
+
+        .notice-pill.visible {
+            display: inline-block;
+        }
+
+        /* ==========================================================================
+           5. SINGLE PROJECTION STAGE (Header -> Radial Dial -> Instructions Pill)
+           ========================================================================== */
+        .stage {
+            min-height: 100vh;
+            min-height: 100dvh;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(1rem, 2.5vh, 2rem) 1.5rem clamp(4.4rem, 9vh, 5.4rem);
+            gap: clamp(0.55rem, 1.8vh, 1.45rem);
+            overflow: hidden;
+            transition: padding-bottom 0.35s ease;
+        }
+
+        .app-shell.controls-hidden .stage {
+            padding-bottom: clamp(1rem, 2.5vh, 2rem);
+        }
+
+        .projection-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 0.25rem;
+            max-width: 1100px;
+            flex-shrink: 0;
+        }
+
+        .current-clock {
+            font-size: clamp(3.2rem, 8.5vw, 6.2rem);
+            font-weight: 700;
+            line-height: 1.02;
+            letter-spacing: -0.03em;
+            color: var(--text-primary);
+        }
+
+        .exam-title {
+            font-size: clamp(1.65rem, 3.8vw, 3rem);
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -0.02em;
+            color: var(--text-secondary);
+            word-break: break-word;
+        }
+
+        .finish-banner {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.3rem 1rem;
+            border-radius: 999px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            font-size: clamp(0.95rem, 1.8vw, 1.3rem);
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-top: 0.15rem;
+        }
+
+        .finish-banner.hidden {
+            display: none;
+        }
+
+        /* Radial Time Timer Dial */
+        .dial-wrapper {
+            position: relative;
+            width: min(68vw, 43dvh, 450px);
+            height: min(68vw, 43dvh, 450px);
+            min-width: 210px;
+            min-height: 210px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 1;
+        }
+
+        .app-shell.has-finish .dial-wrapper,
+        .app-shell.has-instructions .dial-wrapper {
+            width: min(64vw, 39dvh, 420px);
+            height: min(64vw, 39dvh, 420px);
+        }
+
+        .app-shell.has-finish.has-instructions .dial-wrapper {
+            width: min(60vw, 35dvh, 390px);
+            height: min(60vw, 35dvh, 390px);
+        }
+
+        .dial-svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+            overflow: visible;
+        }
+
+        .dial-track {
+            fill: var(--bg-surface);
+            stroke: var(--ring-track);
+            stroke-width: 22;
+            filter: drop-shadow(0 10px 28px rgba(0, 0, 0, 0.22));
+        }
+
+        .dial-progress {
+            fill: none;
+            stroke: var(--active-accent);
+            stroke-width: 22;
+            stroke-linecap: round;
+            transition: stroke 0.35s ease;
+        }
+
+        .dial-readout {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20%;
+            pointer-events: none;
+        }
+
+        .dial-sublabel {
+            font-size: clamp(0.7rem, 1.2vw, 0.92rem);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            margin-bottom: 0.2rem;
+        }
+
+        .dial-time {
+            font-size: clamp(1.85rem, 4.3vw, 3.1rem);
+            font-weight: 800;
+            line-height: 1.06;
+            letter-spacing: -0.03em;
+            color: var(--text-primary);
+            max-width: 100%;
+            white-space: nowrap;
+            transition: font-size 0.2s ease;
+        }
+
+        .dial-time.compact-text {
+            font-size: clamp(1.4rem, 3.2vw, 2.25rem);
+            letter-spacing: -0.02em;
+        }
+
+        .dial-time.has-hours {
+            font-size: clamp(1.1rem, 2.45vw, 1.75rem);
+            letter-spacing: -0.02em;
+        }
+
+        .app-shell.hide-numbers .dial-readout {
+            display: none;
+        }
+
+        .finished-pulse {
+            animation: gentlePulse 1.6s infinite ease-in-out;
+        }
+
+        @keyframes gentlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.025); }
+        }
+
+        /* High-Contrast Bottom Instructions Pill Banner */
+        .instructions-banner {
+            max-width: 960px;
+            padding: 0.55rem 1.35rem;
+            border-radius: 999px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            font-size: clamp(0.95rem, 1.8vw, 1.3rem);
+            font-weight: 600;
+            line-height: 1.35;
+            color: var(--text-primary);
+            text-align: center;
+            white-space: pre-line;
+            flex-shrink: 0;
+        }
+
+        .instructions-banner.multiline {
+            border-radius: var(--radius-md);
+        }
+
+        .instructions-banner.hidden {
+            display: none;
+        }
+
+        /* ==========================================================================
+           6. MOBILE & RESPONSIVE ADJUSTMENTS
+           ========================================================================== */
+        @media (max-width: 640px) {
+            .setup-row {
+                grid-template-columns: 1fr;
+            }
+            .control-strip {
+                bottom: 0.5rem;
+                width: calc(100vw - 1rem);
+            }
+            .stage {
+                padding-bottom: 6.2rem;
+            }
+            .instructions-banner {
+                border-radius: var(--radius-md);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell" id="appShell">
+    <!-- Main Single-Screen Projection Stage -->
+    <main class="stage">
+        <header class="projection-header">
+            <div class="current-clock tabular-nums" id="currentClock">--:--</div>
+            <h1 class="exam-title" id="displayTitle">Exam / Test Timer</h1>
+            <div class="finish-banner tabular-nums hidden" id="finishBanner"></div>
+        </header>
+
+        <div class="dial-wrapper" id="dialWrapper">
+            <svg class="dial-svg" viewBox="0 0 320 320" aria-hidden="true">
+                <circle class="dial-track" cx="160" cy="160" r="138"></circle>
+                <circle class="dial-progress" id="dialProgress" cx="160" cy="160" r="138"
+                        stroke-dasharray="867.08" stroke-dashoffset="0"></circle>
+            </svg>
+
+            <div class="dial-readout">
+                <span class="dial-sublabel" id="dialSublabel">Duration</span>
+                <div class="dial-time tabular-nums" id="dialTime">1 hr</div>
+            </div>
+        </div>
+
+        <div class="instructions-banner hidden" id="instructionsBanner" role="note">No mobile phones or smartwatches permitted.</div>
+    </main>
+
+    <!-- Unified Setup Overlay / Modal -->
+    <div class="setup-backdrop" id="setupBackdrop">
+        <section class="setup-sheet" id="setupSheet" role="dialog" aria-modal="true" aria-label="Timer Setup">
+            <div class="setup-header">
+                <h2>Exam / Test Timer Setup</h2>
+                <button type="button" class="btn btn-chip" id="btnCloseSetupModal">Close</button>
+            </div>
+
+            <div class="setup-row">
+                <div class="field">
+                    <label for="inputTitle">Exam / Test Title</label>
+                    <input type="text" id="inputTitle" class="input" maxlength="80" value="Exam / Test Timer" placeholder="Exam / Test Timer">
+                </div>
+
+                <div class="field">
+                    <label>Duration</label>
+                    <div class="duration-box">
+                        <div class="duration-unit">
+                            <input type="number" id="inputHours" class="input tabular-nums" min="0" max="12" value="1">
+                            <span>hr</span>
+                        </div>
+                        <div class="duration-unit">
+                            <input type="number" id="inputMinutes" class="input tabular-nums" min="0" max="59" value="0">
+                            <span>min</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="presets" aria-label="Duration Presets">
+                <button type="button" class="btn btn-chip" data-mins="5" aria-pressed="false">5m</button>
+                <button type="button" class="btn btn-chip" data-mins="8" aria-pressed="false">8m</button>
+                <button type="button" class="btn btn-chip" data-mins="15" aria-pressed="false">15m</button>
+                <button type="button" class="btn btn-chip" data-mins="45" aria-pressed="false">45m</button>
+                <button type="button" class="btn btn-chip active" data-mins="60" aria-pressed="true">60m</button>
+                <button type="button" class="btn btn-chip" data-mins="80" aria-pressed="false">80m</button>
+                <button type="button" class="btn btn-chip" data-mins="90" aria-pressed="false">90m</button>
+            </div>
+
+            <div class="schedule-row">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkScheduleStart">
+                    <span>Schedule start time</span>
+                </label>
+
+                <div class="schedule-time-wrap" id="scheduleTimeWrap">
+                    <label for="inputStartTime" class="checkbox-label" style="font-size:0.82rem;">Start at:</label>
+                    <input type="time" id="inputStartTime" class="input tabular-nums">
+                </div>
+
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkFinishTime">
+                    <span>Show finish time</span>
+                </label>
+
+                <div class="schedule-time-wrap" id="finishTimeWrap">
+                    <label for="inputFinishTime" class="checkbox-label" style="font-size:0.82rem;">Finish time:</label>
+                    <input type="time" id="inputFinishTime" class="input tabular-nums">
+                </div>
+            </div>
+
+            <div class="schedule-row">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkShowNumbers" checked>
+                    <span>Show countdown numbers</span>
+                </label>
+
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkShowInstructions">
+                    <span>Show instructions</span>
+                </label>
+
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkSound" checked>
+                    <span>Audio chime alerts (5m &amp; 0:00)</span>
+                </label>
+            </div>
+
+            <div class="instructions-box-wrap" id="instructionsBoxWrap">
+                <div class="field">
+                    <label for="inputInstructions">Additional Instructions</label>
+                    <textarea id="inputInstructions" class="input" rows="2" maxlength="240" placeholder="Enter exam rules or instructions...">No mobile phones or smartwatches permitted.</textarea>
+                </div>
+            </div>
+
+            <div class="setup-footer">
+                <div style="display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-chip" id="btnTestChime" title="Test gentle warning chime">
+                        <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                        <span>Test Chime</span>
+                    </button>
+                    <span class="notice-pill" id="uiNotice"></span>
+                </div>
+
+                <div class="launch-group">
+                    <span class="end-preview tabular-nums" id="endTimePreview">Ends at --:--</span>
+                    <button type="button" class="btn btn-primary" id="btnStart">
+                        <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        <span>Start Timer</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Floating Bottom Control Bar -->
+    <nav class="control-strip" id="controlStrip" aria-label="Timer Controls">
+        <div class="status-badge" id="statusBadge">
+            <span class="status-dot" id="statusDot"></span>
+            <span id="statusLabel">Ready</span>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="btnMainAction" title="Start / Pause / Resume (Space)">
+            <svg id="iconMainPlay" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <svg id="iconMainPause" viewBox="0 0 24 24" style="display:none;"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+            <span id="mainActionLabel">Start</span>
+        </button>
+
+        <div class="adjust-group" id="adjustGroup" aria-label="Quick Time Adjustments">
+            <button type="button" class="btn btn-adjust tabular-nums" id="btnMinus1" title="Subtract 1 minute (-)">-1m</button>
+            <button type="button" class="btn btn-adjust tabular-nums" id="btnPlus1" title="Add 1 minute (+)">+1m</button>
+            <button type="button" class="btn btn-adjust tabular-nums" id="btnPlus5" title="Add 5 minutes">+5m</button>
+        </div>
+
+        <button type="button" class="btn btn-chip" id="btnReset" title="Reset Timer (R)">
+            <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+            <span id="resetBtnLabel">Reset</span>
+        </button>
+
+        <button type="button" class="btn btn-chip" id="btnToggleSetup" title="Open or Close Setup">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span id="setupBtnLabel">Setup</span>
+        </button>
+
+        <button type="button" class="btn btn-icon" id="btnSound" title="Mute / Unmute Chimes">
+            <svg id="iconSoundOn" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+            <svg id="iconSoundOff" viewBox="0 0 24 24" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+        </button>
+
+        <button type="button" class="btn btn-icon" id="btnTheme" title="Dark Slate / Daylight High-Contrast Theme">
+            <svg id="iconSun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+            <svg id="iconMoon" viewBox="0 0 24 24" style="display:none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </button>
+
+        <button type="button" class="btn btn-icon" id="btnFullscreen" title="Toggle Fullscreen">
+            <svg id="iconEnterFs" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+            <svg id="iconExitFs" viewBox="0 0 24 24" style="display:none;"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"></path></svg>
+        </button></nav>
+</div>
+
+<script>
+/**
+ * Exam & Test Countdown Timer
+ * Standalone, zero external dependencies, zero localStorage usage (pure in-memory state).
+ */
+(function () {
+    'use strict';
+
+    const RADIUS = 138;
+    const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+    const FIVE_MIN_SECONDS = 300;
+    const FIVE_MIN_MS = FIVE_MIN_SECONDS * 1000;
+    const INACTIVITY_HIDE_MS = 2 * 1000; // 2 seconds in fullscreen
+
+    // Pure in-memory state (never touches localStorage)
+    const state = {
+        theme: 'dark',
+        soundEnabled: true,
+        showNumbers: true,
+        showFinishTime: false,
+        showInstructions: false,
+        scheduleEnabled: false,
+        setupOpen: true,
+        title: 'Exam / Test Timer',
+        instructions: 'No mobile phones or smartwatches permitted.',
+        durationMs: 60 * 60 * 1000,
+        activePresetMins: 60,
+        customDurationMins: 60,
+        mode: 'idle', // 'idle' | 'scheduled' | 'running' | 'paused' | 'finished'
+        startTimestamp: null,
+        endTimestamp: null,
+        remainingWhenPausedMs: null,
+        chimes: { five: false, done: false },
+        audioCtx: null,
+        noticeTimer: null,
+        confirmReset: false,
+        confirmResetTimer: null,
+        confirmSetup: false,
+        confirmSetupTimer: null,
+        fallbackFullscreen: false,
+        fullscreenHideTimer: null,
+        controlsHidden: false
+    };
+
+    const el = {};
+
+    function pad2(n) {
+        return String(Math.floor(Math.abs(n))).padStart(2, '0');
+    }
+
+    function formatClockHHMM(dateObj) {
+        return pad2(dateObj.getHours()) + ':' + pad2(dateObj.getMinutes());
+    }
+
+    /**
+     * Format countdown display string:
+     * - >= 5 minutes remaining: "1 hr 20 min" (hiding "0 hr") or "45 min" (no seconds).
+     * - < 5 minutes remaining: "M:SS" with NO leading zero on minutes ("4:45", "1:05", "0:59", "0:00").
+     */
+    function formatCountdownDisplay(ms) {
+        const clampedMs = Math.max(0, ms);
+        const totalSeconds = Math.ceil(clampedMs / 1000);
+
+        if (totalSeconds < FIVE_MIN_SECONDS) {
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            return {
+                text: mins + ':' + pad2(secs),
+                compact: false,
+                hasHours: false
+            };
+        }
+
+        const totalMinutes = Math.ceil(totalSeconds / 60);
+        const hours = Math.floor(totalMinutes / 60);
+        const mins = totalMinutes % 60;
+
+        if (hours > 0) {
+            if (mins === 0) {
+                return {
+                    text: hours + ' hr',
+                    compact: false,
+                    hasHours: false
+                };
+            }
+            return {
+                text: hours + ' hr ' + mins + ' min',
+                compact: false,
+                hasHours: true
+            };
+        }
+
+        return {
+            text: mins + ' min',
+            compact: mins >= 10,
+            hasHours: false
+        };
+    }
+
+    function showNotice(msg) {
+        if (!el.uiNotice) return;
+        el.uiNotice.textContent = msg;
+        el.uiNotice.classList.add('visible');
+        if (state.noticeTimer) clearTimeout(state.noticeTimer);
+        state.noticeTimer = setTimeout(function () {
+            el.uiNotice.classList.remove('visible');
+        }, 4200);
+    }
+
+    // =========================================================================
+    // WEB AUDIO API GENTLE CHIMES
+    // =========================================================================
+    function getAudioContext() {
+        try {
+            if (!state.audioCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) state.audioCtx = new AudioCtx();
+            }
+            if (state.audioCtx && state.audioCtx.state === 'suspended') {
+                state.audioCtx.resume().catch(function () {});
+            }
+            return state.audioCtx;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    function playTone(freq, startTime, duration, peakGain) {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        try {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, startTime);
+
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.exponentialRampToValueAtTime(peakGain, startTime + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(startTime);
+            osc.stop(startTime + duration + 0.05);
+        } catch (err) {}
+    }
+
+    function triggerChime(type, forcePlay) {
+        if (!forcePlay && !state.soundEnabled) return;
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime + 0.02;
+
+        if (type === 'warning') {
+            // 5-minute gentle two-note chime (A4 -> E5)
+            playTone(440, now, 0.65, 0.14);
+            playTone(659.25, now + 0.25, 0.85, 0.12);
+        } else if (type === 'done') {
+            // Completion gentle three-note chime (C5 -> E5 -> G5)
+            playTone(523.25, now, 0.7, 0.16);
+            playTone(659.25, now + 0.24, 0.7, 0.15);
+            playTone(783.99, now + 0.48, 1.35, 0.16);
+        }
+    }
+
+    // =========================================================================
+    // THEME, INSTRUCTIONS & SETUP DRAWER
+    // =========================================================================
+    function applyTheme(theme) {
+        state.theme = theme;
+        if (theme === 'light') {
+            document.documentElement.setAttribute('data-theme', 'light');
+            el.iconSun.style.display = 'none';
+            el.iconMoon.style.display = 'block';
+        } else {
+            document.documentElement.removeAttribute('data-theme');
+            el.iconSun.style.display = 'block';
+            el.iconMoon.style.display = 'none';
+        }
+    }
+
+    function syncSoundUI() {
+        el.chkSound.checked = state.soundEnabled;
+        el.iconSoundOn.style.display = state.soundEnabled ? 'block' : 'none';
+        el.iconSoundOff.style.display = state.soundEnabled ? 'none' : 'block';
+    }
+
+    function syncInstructionsUI() {
+        const text = (el.inputInstructions.value || '').trim();
+        state.instructions = text;
+
+        if (state.showInstructions) {
+            el.instructionsBoxWrap.classList.add('visible');
+        } else {
+            el.instructionsBoxWrap.classList.remove('visible');
+        }
+
+        if (state.showInstructions && text.length > 0) {
+            el.instructionsBanner.textContent = text;
+            el.instructionsBanner.classList.remove('hidden');
+            el.appShell.classList.add('has-instructions');
+            if (text.indexOf('\n') !== -1 || text.length > 68) {
+                el.instructionsBanner.classList.add('multiline');
+            } else {
+                el.instructionsBanner.classList.remove('multiline');
+            }
+        } else {
+            el.instructionsBanner.classList.add('hidden');
+            el.appShell.classList.remove('has-instructions');
+        }
+    }
+
+    function clearResetConfirm() {
+        state.confirmReset = false;
+        if (state.confirmResetTimer) {
+            clearTimeout(state.confirmResetTimer);
+            state.confirmResetTimer = null;
+        }
+        el.btnReset.classList.remove('btn-confirm');
+        el.resetBtnLabel.textContent = 'Reset';
+    }
+
+    function clearSetupConfirm() {
+        state.confirmSetup = false;
+        if (state.confirmSetupTimer) {
+            clearTimeout(state.confirmSetupTimer);
+            state.confirmSetupTimer = null;
+        }
+        el.btnToggleSetup.classList.remove('btn-confirm');
+        el.setupBtnLabel.textContent = state.setupOpen ? 'Close' : 'Setup';
+    }
+
+    function setSetupOpen(open) {
+        clearSetupConfirm();
+        state.setupOpen = Boolean(open);
+        if (state.setupOpen) {
+            el.setupBackdrop.classList.remove('hidden');
+            el.setupBtnLabel.textContent = 'Close';
+        } else {
+            el.setupBackdrop.classList.add('hidden');
+            el.setupBtnLabel.textContent = 'Setup';
+        }
+    }
+
+    function requestToggleSetup() {
+        if (state.setupOpen) {
+            setSetupOpen(false);
+            return;
+        }
+        if (state.mode === 'running' || state.mode === 'scheduled') {
+            if (!state.confirmSetup) {
+                state.confirmSetup = true;
+                el.btnToggleSetup.classList.add('btn-confirm');
+                el.setupBtnLabel.textContent = 'Confirm Setup?';
+                state.confirmSetupTimer = setTimeout(clearSetupConfirm, 3500);
+                return;
+            }
+        }
+        setSetupOpen(true);
+    }
+
+    // =========================================================================
+    // DURATION, PRESET TOGGLES & SYNCHRONIZED FINISH TIME
+    // =========================================================================
+    function syncPresetHighlights(totalMins) {
+        let matchedPreset = null;
+        el.presetButtons.forEach(function (btn) {
+            const pMins = parseInt(btn.getAttribute('data-mins'), 10);
+            if (pMins === totalMins) {
+                matchedPreset = pMins;
+                btn.classList.add('active');
+                btn.setAttribute('aria-pressed', 'true');
+            } else {
+                btn.classList.remove('active');
+                btn.setAttribute('aria-pressed', 'false');
+            }
+        });
+        state.activePresetMins = matchedPreset;
+        if (matchedPreset === null && totalMins > 0) {
+            state.customDurationMins = totalMins;
+        }
+    }
+
+    function applyDurationMinutes(totalMins, shouldSyncFinish) {
+        const safeMins = Math.max(1, Math.min(720, Math.round(totalMins)));
+        const h = Math.floor(safeMins / 60);
+        const m = safeMins % 60;
+        el.inputHours.value = h;
+        el.inputMinutes.value = m;
+        state.durationMs = safeMins * 60 * 1000;
+        syncPresetHighlights(safeMins);
+
+        if (shouldSyncFinish) {
+            syncFinishInputFromDuration();
+        }
+        if (state.mode === 'idle') {
+            render();
+        }
+    }
+
+    function readDurationInputs(shouldSyncFinish, preservePresetState) {
+        let h = parseInt(el.inputHours.value, 10);
+        let m = parseInt(el.inputMinutes.value, 10);
+        if (isNaN(h) || h < 0) h = 0;
+        if (h > 12) h = 12;
+        if (isNaN(m) || m < 0) m = 0;
+        if (m > 59) m = 59;
+
+        let totalMins = h * 60 + m;
+        if (totalMins <= 0) {
+            totalMins = 1;
+            el.inputMinutes.value = 1;
+        }
+
+        state.durationMs = totalMins * 60 * 1000;
+        if (!preservePresetState) {
+            syncPresetHighlights(totalMins);
+        }
+        if (shouldSyncFinish) {
+            syncFinishInputFromDuration();
+        }
+        if (state.mode === 'idle') {
+            render();
+        }
+    }
+
+    function parseTimeToday(timeStr) {
+        if (!timeStr || typeof timeStr !== 'string') return null;
+        const parts = timeStr.split(':');
+        if (parts.length < 2) return null;
+        const hh = parseInt(parts[0], 10);
+        const mm = parseInt(parts[1], 10);
+        if (isNaN(hh) || isNaN(mm)) return null;
+
+        const now = new Date();
+        const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+        if (target.getTime() <= now.getTime() - 60000) {
+            target.setDate(target.getDate() + 1);
+        }
+        return target;
+    }
+
+    function getPlannedStartMs() {
+        if (state.scheduleEnabled && el.inputStartTime.value) {
+            const parsed = parseTimeToday(el.inputStartTime.value);
+            if (parsed) return parsed.getTime();
+        }
+        return Date.now();
+    }
+
+    function syncFinishInputFromDuration() {
+        const endDate = new Date(getPlannedStartMs() + state.durationMs);
+        el.inputFinishTime.value = formatClockHHMM(endDate);
+    }
+
+    function syncDurationFromFinishInput() {
+        if (!el.inputFinishTime.value) return;
+        const startMs = getPlannedStartMs();
+        const parts = el.inputFinishTime.value.split(':');
+        if (parts.length < 2) return;
+        const hh = parseInt(parts[0], 10);
+        const mm = parseInt(parts[1], 10);
+        if (isNaN(hh) || isNaN(mm)) return;
+
+        const base = new Date(startMs);
+        const finishDate = new Date(base.getFullYear(), base.getMonth(), base.getDate(), hh, mm, 0, 0);
+        if (finishDate.getTime() <= startMs) {
+            finishDate.setDate(finishDate.getDate() + 1);
+        }
+
+        const diffMins = Math.max(1, Math.min(720, Math.round((finishDate.getTime() - startMs) / 60000)));
+        const h = Math.floor(diffMins / 60);
+        const m = diffMins % 60;
+        el.inputHours.value = h;
+        el.inputMinutes.value = m;
+        state.durationMs = diffMins * 60 * 1000;
+        syncPresetHighlights(diffMins);
+        if (state.mode === 'idle') {
+            render();
+        }
+    }
+
+    function setDefaultScheduleTimes() {
+        const now = new Date();
+        const nextMinute = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes() + 1, 0, 0);
+        el.inputStartTime.value = formatClockHHMM(nextMinute);
+        syncFinishInputFromDuration();
+    }
+
+    // =========================================================================
+    // TIMER ENGINE (START, PAUSE, RESUME, LIVE +/- ADJUSTMENTS, PAUSE-GUARDED RESET)
+    // =========================================================================
+    function startTimer() {
+        clearResetConfirm();
+        clearSetupConfirm();
+        readDurationInputs(false, true);
+        getAudioContext();
+
+        const rawTitle = (el.inputTitle.value || '').trim();
+        state.title = rawTitle || 'Exam / Test Timer';
+        el.displayTitle.textContent = state.title;
+        syncInstructionsUI();
+
+        state.chimes = { five: false, done: false };
+        const now = Date.now();
+
+        if (state.scheduleEnabled && el.inputStartTime.value) {
+            const scheduledDate = parseTimeToday(el.inputStartTime.value);
+            if (scheduledDate && scheduledDate.getTime() > now + 500) {
+                state.mode = 'scheduled';
+                state.startTimestamp = scheduledDate.getTime();
+                state.endTimestamp = state.startTimestamp + state.durationMs;
+                setSetupOpen(false);
+                render();
+                return;
+            }
+        }
+
+        state.mode = 'running';
+        state.startTimestamp = now;
+        state.endTimestamp = now + state.durationMs;
+        setSetupOpen(false);
+        render();
+    }
+
+    function togglePauseResume() {
+        clearResetConfirm();
+        clearSetupConfirm();
+        const now = Date.now();
+
+        if (state.mode === 'running') {
+            state.remainingWhenPausedMs = Math.max(0, state.endTimestamp - now);
+            state.mode = 'paused';
+            render();
+        } else if (state.mode === 'paused') {
+            state.endTimestamp = now + state.remainingWhenPausedMs;
+            state.mode = 'running';
+            render();
+        }
+    }
+
+    function adjustLiveTime(deltaMinutes) {
+        if (state.mode !== 'running' && state.mode !== 'paused') return;
+        const deltaMs = deltaMinutes * 60 * 1000;
+        const now = Date.now();
+
+        if (state.mode === 'running') {
+            const currentRem = Math.max(0, state.endTimestamp - now);
+            const nextRem = Math.max(10000, currentRem + deltaMs);
+            state.endTimestamp = now + nextRem;
+            state.durationMs = Math.max(nextRem, state.durationMs + deltaMs);
+            if (nextRem > FIVE_MIN_MS) state.chimes.five = false;
+            if (nextRem > 0) state.chimes.done = false;
+        } else if (state.mode === 'paused') {
+            const nextRem = Math.max(10000, state.remainingWhenPausedMs + deltaMs);
+            state.remainingWhenPausedMs = nextRem;
+            state.durationMs = Math.max(nextRem, state.durationMs + deltaMs);
+            if (nextRem > FIVE_MIN_MS) state.chimes.five = false;
+            if (nextRem > 0) state.chimes.done = false;
+        }
+
+        if (state.showFinishTime && state.endTimestamp) {
+            const targetEnd = state.mode === 'paused' ? (now + state.remainingWhenPausedMs) : state.endTimestamp;
+            el.inputFinishTime.value = formatClockHHMM(new Date(targetEnd));
+        }
+
+        render();
+    }
+
+    function performReset() {
+        clearResetConfirm();
+        clearSetupConfirm();
+        state.mode = 'idle';
+        state.startTimestamp = null;
+        state.endTimestamp = null;
+        state.remainingWhenPausedMs = null;
+        state.chimes = { five: false, done: false };
+        el.dialWrapper.classList.remove('finished-pulse');
+        readDurationInputs(true, true);
+        render();
+    }
+
+    function requestReset() {
+        if (state.mode === 'running' || state.mode === 'scheduled') {
+            if (!state.confirmReset) {
+                state.confirmReset = true;
+                el.btnReset.classList.add('btn-confirm');
+                el.resetBtnLabel.textContent = 'Confirm Reset?';
+                state.confirmResetTimer = setTimeout(clearResetConfirm, 3500);
+                return;
+            }
+        }
+        performReset();
+    }
+
+    // =========================================================================
+    // FULLSCREEN & 15-SECOND INACTIVITY AUTO-HIDE
+    // =========================================================================
+    function isNativeFullscreen() {
+        return Boolean(
+            document.fullscreenElement ||
+            document.webkitFullscreenElement ||
+            document.mozFullScreenElement ||
+            document.msFullscreenElement
+        );
+    }
+
+    function isAnyFullscreen() {
+        return isNativeFullscreen() || state.fallbackFullscreen;
+    }
+
+    function syncFullscreenButtonIcon() {
+        const active = isAnyFullscreen();
+        el.iconEnterFs.style.display = active ? 'none' : 'block';
+        el.iconExitFs.style.display = active ? 'block' : 'none';
+        if (active) {
+            el.appShell.classList.add('is-fullscreen');
+        } else {
+            el.appShell.classList.remove('is-fullscreen');
+        }
+    }
+
+    function clearFullscreenAutoHide() {
+        if (state.fullscreenHideTimer) {
+            clearTimeout(state.fullscreenHideTimer);
+            state.fullscreenHideTimer = null;
+        }
+        if (state.controlsHidden) {
+            state.controlsHidden = false;
+            el.appShell.classList.remove('controls-hidden');
+        }
+    }
+
+    function resetFullscreenAutoHide() {
+        if (!isAnyFullscreen()) {
+            clearFullscreenAutoHide();
+            return;
+        }
+        if (state.controlsHidden) {
+            state.controlsHidden = false;
+            el.appShell.classList.remove('controls-hidden');
+        }
+        if (state.fullscreenHideTimer) {
+            clearTimeout(state.fullscreenHideTimer);
+        }
+        state.fullscreenHideTimer = setTimeout(function () {
+            if (isAnyFullscreen()) {
+                state.controlsHidden = true;
+                el.appShell.classList.add('controls-hidden');
+            }
+        }, INACTIVITY_HIDE_MS);
+    }
+
+    function handleFullscreenChange() {
+        if (!isNativeFullscreen() && !state.fallbackFullscreen) {
+            clearFullscreenAutoHide();
+        } else {
+            resetFullscreenAutoHide();
+        }
+        syncFullscreenButtonIcon();
+    }
+
+    function enterFallbackFullscreen() {
+        state.fallbackFullscreen = true;
+        syncFullscreenButtonIcon();
+        resetFullscreenAutoHide();
+    }
+
+    function exitFallbackFullscreen() {
+        state.fallbackFullscreen = false;
+        syncFullscreenButtonIcon();
+        clearFullscreenAutoHide();
+    }
+
+    function toggleFullscreen() {
+        if (!isAnyFullscreen()) {
+            const docEl = document.documentElement;
+            const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.mozRequestFullScreen || docEl.msRequestFullscreen;
+            if (req) {
+                try {
+                    const p = req.call(docEl);
+                    if (p && typeof p.then === 'function') {
+                        p.then(function () {
+                            syncFullscreenButtonIcon();
+                            resetFullscreenAutoHide();
+                        }).catch(function () {
+                            enterFallbackFullscreen();
+                        });
+                    } else {
+                        syncFullscreenButtonIcon();
+                        resetFullscreenAutoHide();
+                    }
+                } catch (err) {
+                    enterFallbackFullscreen();
+                }
+            } else {
+                enterFallbackFullscreen();
+            }
+        } else {
+            if (state.fallbackFullscreen) {
+                exitFallbackFullscreen();
+                return;
+            }
+            const exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+            if (exit) {
+                try {
+                    const p2 = exit.call(document);
+                    if (p2 && typeof p2.then === 'function') {
+                        p2.then(function () {
+                            syncFullscreenButtonIcon();
+                            clearFullscreenAutoHide();
+                        }).catch(function () {
+                            exitFallbackFullscreen();
+                        });
+                    } else {
+                        syncFullscreenButtonIcon();
+                        clearFullscreenAutoHide();
+                    }
+                } catch (err) {
+                    exitFallbackFullscreen();
+                }
+            } else {
+                exitFallbackFullscreen();
+            }
+        }
+    }
+
+    // =========================================================================
+    // MAIN RENDER & TICK LOOP
+    // =========================================================================
+    function render() {
+        const now = Date.now();
+        const nowDate = new Date(now);
+
+        let remainingMs = state.durationMs;
+        let fraction = 1;
+        let sublabel = 'Duration';
+        let statusText = 'Ready';
+        let accentColor = 'var(--status-calm)';
+        let accentBg = 'var(--status-calm-bg)';
+        let isPulsingDot = false;
+
+        if (state.mode === 'scheduled') {
+            const waitMs = Math.max(0, state.startTimestamp - now);
+            if (waitMs <= 0) {
+                state.mode = 'running';
+                state.endTimestamp = state.startTimestamp + state.durationMs;
+            } else {
+                remainingMs = waitMs;
+                fraction = 1;
+                sublabel = 'Starts in';
+                statusText = 'Scheduled ' + formatClockHHMM(new Date(state.startTimestamp));
+                accentColor = 'var(--status-scheduled)';
+                accentBg = 'var(--status-scheduled-bg)';
+                isPulsingDot = true;
+            }
+        }
+
+        if (state.mode === 'running') {
+            remainingMs = Math.max(0, state.endTimestamp - now);
+            fraction = state.durationMs > 0 ? Math.max(0, Math.min(1, remainingMs / state.durationMs)) : 0;
+            sublabel = 'Remaining';
+            statusText = 'In Progress';
+            isPulsingDot = true;
+
+            if (remainingMs <= FIVE_MIN_MS && remainingMs > 0 && !state.chimes.five) {
+                state.chimes.five = true;
+                triggerChime('warning', false);
+            }
+
+            if (remainingMs <= 0) {
+                state.mode = 'finished';
+                if (!state.chimes.done) {
+                    state.chimes.done = true;
+                    triggerChime('done', false);
+                }
+            }
+        }
+
+        if (state.mode === 'paused') {
+            remainingMs = state.remainingWhenPausedMs;
+            fraction = state.durationMs > 0 ? Math.max(0, Math.min(1, remainingMs / state.durationMs)) : 0;
+            sublabel = 'Paused';
+            statusText = 'Paused';
+        }
+
+        if (state.mode === 'finished') {
+            remainingMs = 0;
+            fraction = 0;
+            sublabel = 'Time is up';
+            statusText = 'Finished';
+            accentColor = 'var(--status-urgent)';
+            accentBg = 'var(--status-urgent-bg)';
+            el.dialWrapper.classList.add('finished-pulse');
+        } else {
+            el.dialWrapper.classList.remove('finished-pulse');
+        }
+
+        // Color transitions: Teal (>25%) -> Amber (<=25% and >5 min) -> Coral Red (<5 min)
+        if (state.mode === 'running' || state.mode === 'paused') {
+            if (remainingMs < FIVE_MIN_MS) {
+                accentColor = 'var(--status-urgent)';
+                accentBg = 'var(--status-urgent-bg)';
+            } else if (fraction <= 0.25) {
+                accentColor = 'var(--status-warning)';
+                accentBg = 'var(--status-warning-bg)';
+            } else {
+                accentColor = 'var(--status-calm)';
+                accentBg = 'var(--status-calm-bg)';
+            }
+        }
+
+        // Apply active palette variables
+        document.documentElement.style.setProperty('--active-accent', accentColor);
+        document.documentElement.style.setProperty('--active-accent-bg', accentBg);
+
+        // Current wall clock strictly in 24-hour HH:MM format (never showing seconds)
+        el.currentClock.textContent = formatClockHHMM(nowDate);
+
+        // Radial countdown text & interior font scaling
+        const formatted = formatCountdownDisplay(remainingMs);
+        el.dialSublabel.textContent = sublabel;
+        el.dialTime.textContent = formatted.text;
+        el.dialTime.classList.toggle('compact-text', formatted.compact);
+        el.dialTime.classList.toggle('has-hours', formatted.hasHours);
+
+        // SVG progress ring offset
+        const offset = CIRCUMFERENCE * (1 - fraction);
+        el.dialProgress.style.strokeDasharray = CIRCUMFERENCE.toFixed(2);
+        el.dialProgress.style.strokeDashoffset = offset.toFixed(2);
+
+        // Status badge & shell classes
+        el.statusLabel.textContent = statusText;
+        el.statusDot.classList.toggle('pulsing', isPulsingDot);
+        el.appShell.classList.toggle('running', state.mode === 'running');
+        el.appShell.classList.toggle('hide-numbers', !state.showNumbers);
+
+        // Floating control bar primary button & live +/- adjustments
+        if (state.mode === 'running') {
+            el.mainActionLabel.textContent = 'Pause';
+            el.iconMainPlay.style.display = 'none';
+            el.iconMainPause.style.display = 'block';
+            el.btnMainAction.style.display = 'inline-flex';
+            el.adjustGroup.classList.add('visible');
+        } else if (state.mode === 'paused') {
+            el.mainActionLabel.textContent = 'Resume';
+            el.iconMainPlay.style.display = 'block';
+            el.iconMainPause.style.display = 'none';
+            el.btnMainAction.style.display = 'inline-flex';
+            el.adjustGroup.classList.add('visible');
+        } else if (state.mode === 'scheduled') {
+            el.btnMainAction.style.display = 'none';
+            el.adjustGroup.classList.remove('visible');
+        } else {
+            el.mainActionLabel.textContent = 'Start';
+            el.iconMainPlay.style.display = 'block';
+            el.iconMainPause.style.display = 'none';
+            el.btnMainAction.style.display = 'inline-flex';
+            el.adjustGroup.classList.remove('visible');
+        }
+
+        // Synchronized Finish Time preview & badge
+        let displayEndMs = now + state.durationMs;
+        if (state.mode === 'idle') {
+            displayEndMs = getPlannedStartMs() + state.durationMs;
+        } else if (state.mode === 'scheduled' || state.mode === 'running' || state.mode === 'finished') {
+            displayEndMs = state.endTimestamp;
+        } else if (state.mode === 'paused') {
+            displayEndMs = now + state.remainingWhenPausedMs;
+        }
+
+        const endFormatted = formatClockHHMM(new Date(displayEndMs));
+        el.endTimePreview.textContent = 'Ends at ' + endFormatted;
+
+        if (state.showFinishTime) {
+            el.finishBanner.textContent = 'Ends at ' + endFormatted;
+            el.finishBanner.classList.remove('hidden');
+            el.appShell.classList.add('has-finish');
+        } else {
+            el.finishBanner.classList.add('hidden');
+            el.appShell.classList.remove('has-finish');
+        }
+    }
+
+    // =========================================================================
+    // INITIALIZATION & EVENT WIRING
+    // =========================================================================
+    function init() {
+        el.appShell = document.getElementById('appShell');
+        el.controlStrip = document.getElementById('controlStrip');
+        el.setupBackdrop = document.getElementById('setupBackdrop');
+        el.setupSheet = document.getElementById('setupSheet');
+        el.btnCloseSetupModal = document.getElementById('btnCloseSetupModal');
+        el.btnToggleSetup = document.getElementById('btnToggleSetup');
+        el.setupBtnLabel = document.getElementById('setupBtnLabel');
+        el.statusDot = document.getElementById('statusDot');
+        el.statusLabel = document.getElementById('statusLabel');
+
+        el.btnMainAction = document.getElementById('btnMainAction');
+        el.mainActionLabel = document.getElementById('mainActionLabel');
+        el.iconMainPlay = document.getElementById('iconMainPlay');
+        el.iconMainPause = document.getElementById('iconMainPause');
+
+        el.adjustGroup = document.getElementById('adjustGroup');
+        el.btnMinus1 = document.getElementById('btnMinus1');
+        el.btnPlus1 = document.getElementById('btnPlus1');
+        el.btnPlus5 = document.getElementById('btnPlus5');
+
+        el.btnReset = document.getElementById('btnReset');
+        el.resetBtnLabel = document.getElementById('resetBtnLabel');
+        el.btnSound = document.getElementById('btnSound');
+        el.iconSoundOn = document.getElementById('iconSoundOn');
+        el.iconSoundOff = document.getElementById('iconSoundOff');
+        el.btnTheme = document.getElementById('btnTheme');
+        el.iconSun = document.getElementById('iconSun');
+        el.iconMoon = document.getElementById('iconMoon');
+        el.btnFullscreen = document.getElementById('btnFullscreen');
+        el.iconEnterFs = document.getElementById('iconEnterFs');
+        el.iconExitFs = document.getElementById('iconExitFs');
+
+        el.inputTitle = document.getElementById('inputTitle');
+        el.inputHours = document.getElementById('inputHours');
+        el.inputMinutes = document.getElementById('inputMinutes');
+        el.presetButtons = Array.prototype.slice.call(document.querySelectorAll('.presets .btn-chip'));
+
+        el.chkScheduleStart = document.getElementById('chkScheduleStart');
+        el.scheduleTimeWrap = document.getElementById('scheduleTimeWrap');
+        el.inputStartTime = document.getElementById('inputStartTime');
+
+        el.chkFinishTime = document.getElementById('chkFinishTime');
+        el.finishTimeWrap = document.getElementById('finishTimeWrap');
+        el.inputFinishTime = document.getElementById('inputFinishTime');
+
+        el.chkShowNumbers = document.getElementById('chkShowNumbers');
+        el.chkShowInstructions = document.getElementById('chkShowInstructions');
+        el.instructionsBoxWrap = document.getElementById('instructionsBoxWrap');
+        el.inputInstructions = document.getElementById('inputInstructions');
+        el.instructionsBanner = document.getElementById('instructionsBanner');
+
+        el.chkSound = document.getElementById('chkSound');
+        el.btnTestChime = document.getElementById('btnTestChime');
+        el.uiNotice = document.getElementById('uiNotice');
+        el.endTimePreview = document.getElementById('endTimePreview');
+        el.btnStart = document.getElementById('btnStart');
+
+        el.currentClock = document.getElementById('currentClock');
+        el.displayTitle = document.getElementById('displayTitle');
+        el.finishBanner = document.getElementById('finishBanner');
+        el.dialWrapper = document.getElementById('dialWrapper');
+        el.dialProgress = document.getElementById('dialProgress');
+        el.dialSublabel = document.getElementById('dialSublabel');
+        el.dialTime = document.getElementById('dialTime');
+
+        // Title live sync
+        el.inputTitle.addEventListener('input', function () {
+            const val = el.inputTitle.value.trim();
+            state.title = val || 'Exam / Test Timer';
+            el.displayTitle.textContent = state.title;
+        });
+
+        // Duration numeric inputs
+        el.inputHours.addEventListener('input', function () {
+            readDurationInputs(true, false);
+        });
+        el.inputMinutes.addEventListener('input', function () {
+            readDurationInputs(true, false);
+        });
+
+        // Toggleable quick-set preset buttons (5m, 8m, 15m, 45m, 60m, 80m, 90m)
+        el.presetButtons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const mins = parseInt(btn.getAttribute('data-mins'), 10);
+                if (isNaN(mins) || mins <= 0) return;
+
+                if (state.activePresetMins === mins) {
+                    const restoreMins = (state.customDurationMins && state.customDurationMins !== mins)
+                        ? state.customDurationMins
+                        : mins;
+                    applyDurationMinutes(restoreMins, true);
+                    el.presetButtons.forEach(function (b) {
+                        b.classList.remove('active');
+                        b.setAttribute('aria-pressed', 'false');
+                    });
+                    state.activePresetMins = null;
+                    el.inputMinutes.focus();
+                    el.inputMinutes.select();
+                } else {
+                    applyDurationMinutes(mins, true);
+                }
+            });
+        });
+
+        // Schedule start time toggle & picker
+        el.chkScheduleStart.addEventListener('change', function () {
+            state.scheduleEnabled = el.chkScheduleStart.checked;
+            if (state.scheduleEnabled) {
+                el.scheduleTimeWrap.classList.add('visible');
+                if (!el.inputStartTime.value) setDefaultScheduleTimes();
+                syncFinishInputFromDuration();
+            } else {
+                el.scheduleTimeWrap.classList.remove('visible');
+                syncFinishInputFromDuration();
+            }
+            render();
+        });
+
+        el.inputStartTime.addEventListener('change', function () {
+            syncFinishInputFromDuration();
+            render();
+        });
+
+        // Finish time toggle & picker
+        el.chkFinishTime.addEventListener('change', function () {
+            state.showFinishTime = el.chkFinishTime.checked;
+            if (state.showFinishTime) {
+                el.finishTimeWrap.classList.add('visible');
+                syncFinishInputFromDuration();
+            } else {
+                el.finishTimeWrap.classList.remove('visible');
+            }
+            render();
+        });
+
+        el.inputFinishTime.addEventListener('change', function () {
+            syncDurationFromFinishInput();
+        });
+
+        // Display & Audio toggles
+        el.chkShowNumbers.addEventListener('change', function () {
+            state.showNumbers = el.chkShowNumbers.checked;
+            render();
+        });
+
+        el.chkShowInstructions.addEventListener('change', function () {
+            state.showInstructions = el.chkShowInstructions.checked;
+            syncInstructionsUI();
+        });
+
+        el.inputInstructions.addEventListener('input', function () {
+            syncInstructionsUI();
+        });
+
+        el.chkSound.addEventListener('change', function () {
+            state.soundEnabled = el.chkSound.checked;
+            syncSoundUI();
+        });
+
+        el.btnSound.addEventListener('click', function () {
+            state.soundEnabled = !state.soundEnabled;
+            syncSoundUI();
+        });
+
+        el.btnTestChime.addEventListener('click', function () {
+            triggerChime('warning', true);
+            showNotice('Played gentle 5-minute warning chime.');
+        });
+
+        el.btnTheme.addEventListener('click', function () {
+            applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+        });
+
+        el.btnFullscreen.addEventListener('click', toggleFullscreen);
+
+        // Fullscreen change & activity listeners for 15-second control bar auto-hide
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+        document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+        document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+
+        ['mousemove', 'pointermove', 'mousedown', 'touchstart', 'wheel', 'keydown'].forEach(function (evtName) {
+            document.addEventListener(evtName, function () {
+                if (isAnyFullscreen()) {
+                    resetFullscreenAutoHide();
+                }
+            }, { passive: true });
+        });
+
+        // Control bar & modal actions
+        el.btnToggleSetup.addEventListener('click', requestToggleSetup);
+        el.btnCloseSetupModal.addEventListener('click', function () {
+            setSetupOpen(false);
+        });
+        el.setupBackdrop.addEventListener('click', function (e) {
+            if (e.target === el.setupBackdrop) {
+                setSetupOpen(false);
+            }
+        });
+
+        el.btnMainAction.addEventListener('click', function () {
+            if (state.mode === 'running' || state.mode === 'paused') {
+                togglePauseResume();
+            } else if (state.mode === 'finished') {
+                performReset();
+                startTimer();
+            } else {
+                startTimer();
+            }
+        });
+
+        el.btnStart.addEventListener('click', startTimer);
+        el.btnMinus1.addEventListener('click', function () { adjustLiveTime(-1); });
+        el.btnPlus1.addEventListener('click', function () { adjustLiveTime(1); });
+        el.btnPlus5.addEventListener('click', function () { adjustLiveTime(5); });
+        el.btnReset.addEventListener('click', requestReset);
+
+        // Initialize UI state
+        applyTheme('dark');
+        syncSoundUI();
+        syncInstructionsUI();
+        readDurationInputs(true, false);
+        setSetupOpen(true);
+        render();
+
+        // Smooth 250ms tick loop
+        setInterval(render, 250);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>
+</body>
+</html>
